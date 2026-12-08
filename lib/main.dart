@@ -1,9 +1,21 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
 import 'theme/app_theme.dart';
 import 'views/main_screen.dart';
 
 // Start application
-void main() {
+void main() async {
+
+  // Prepare Flutter
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize Firebase
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  // Run application
   runApp(const MyApp());
 }
 
@@ -17,10 +29,8 @@ class MyApp extends StatelessWidget {
 
     return MaterialApp(
 
-      // Application name
       title: 'Take a Break',
 
-      // Remove debug banner
       debugShowCheckedModeBanner: false,
 
       // Light and dark themes
