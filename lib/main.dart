@@ -1,6 +1,7 @@
 
 import 'package:material_ui/material_ui.dart';
 import 'theme/app_theme.dart';
+import 'views/home_screen.dart';
 
 // Start application
 void main() {
@@ -28,36 +29,6 @@ class MyApp extends StatelessWidget {
 
       // Open home screen
       home: const HomeScreen(),
-
-    );
-  }
-}
-
-// Home screen
-class HomeScreen extends StatelessWidget {
-
-  const HomeScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-
-    return Scaffold(
-
-      // Application title
-      appBar: AppBar(
-        title: const Text('Take a Break'),
-      ),
-
-      // Screen content
-      body: const Center(
-        child: Text(
-          'Welcome to Take a Break!',
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
 
     );
   }
