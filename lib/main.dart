@@ -1,7 +1,6 @@
-
 import 'package:material_ui/material_ui.dart';
 import 'theme/app_theme.dart';
-import 'views/home_screen.dart';
+import 'views/main_screen.dart';
 
 // Start application
 void main() {
@@ -18,8 +17,10 @@ class MyApp extends StatelessWidget {
 
     return MaterialApp(
 
+      // Application name
       title: 'Take a Break',
 
+      // Remove debug banner
       debugShowCheckedModeBanner: false,
 
       // Light and dark themes
@@ -27,8 +28,8 @@ class MyApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.system,
 
-      // Open home screen
-      home: const HomeScreen(),
+      // Open main screen
+      home: const MainScreen(),
 
     );
   }

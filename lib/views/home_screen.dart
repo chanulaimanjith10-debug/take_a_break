@@ -20,11 +20,6 @@ class HomeScreen extends StatelessWidget {
 
     return Scaffold(
 
-      // Application title
-      appBar: AppBar(
-        title: const Text('Take a Break'),
-      ),
-
       // Home screen content
       body: SingleChildScrollView(
 
