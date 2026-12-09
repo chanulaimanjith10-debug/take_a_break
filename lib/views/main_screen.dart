@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart';
 import 'home_screen.dart';
 import 'timer_screen.dart';

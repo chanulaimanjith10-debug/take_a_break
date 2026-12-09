@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "208251171968",
+    "project_id": "take-a-break-6fbe5",
+    "storage_bucket": "take-a-break-6fbe5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:208251171968:android:536ff3f39781907bc9e265",
+        "android_client_info": {
+          "package_name": "com.chanula.take_a_break"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAtRVJWHPhc_pzPERbcbHvQKzEIlutSzyU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

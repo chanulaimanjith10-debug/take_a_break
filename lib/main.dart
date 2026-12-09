@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'theme/app_theme.dart';
-import 'views/main_screen.dart';
+import 'views/login_screen.dart';
 
 // Start application
 void main() async {
@@ -39,7 +39,7 @@ class MyApp extends StatelessWidget {
       themeMode: ThemeMode.system,
 
       // Open main screen
-      home: const MainScreen(),
+      home: const LoginScreen(),
 
     );
   }
