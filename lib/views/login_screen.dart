@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/auth_service.dart';
 import 'register_screen.dart';
-import 'main_screen.dart';
 import 'forgot_password_screen.dart';
 
 // Login screen
@@ -66,13 +65,6 @@ class _LoginScreenState extends State<LoginScreen> {
       }
 
       showMessage('Login successful!');
-      // Open main screen after successful login
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const MainScreen(),
-        ),
-      );
 
     } on FirebaseAuthException catch (e) {
 

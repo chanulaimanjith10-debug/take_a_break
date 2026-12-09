@@ -4,6 +4,8 @@ import 'timer_screen.dart';
 import 'routines_screen.dart';
 import 'history_screen.dart';
 import 'progress_screen.dart';
+import 'profile_screen.dart';
+import 'settings_screen.dart';
 
 // Main screen
 class MainScreen extends StatefulWidget {
@@ -57,11 +59,46 @@ class _MainScreenState extends State<MainScreen> {
   Widget build(BuildContext context) {
 
     return Scaffold(
-
-      // Application title
+      // Application title and action buttons
       appBar: AppBar(
         title: Text(titles[selectedIndex]),
+
+        actions: [
+
+          // Open user profile
+          IconButton(
+            icon: const Icon(Icons.account_circle_outlined),
+            tooltip: 'Profile',
+
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const ProfileScreen(),
+                ),
+              );
+            },
+          ),
+
+          // Open application settings
+          IconButton(
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: 'Settings',
+
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const SettingsScreen(),
+                ),
+              );
+            },
+          ),
+
+          const SizedBox(width: 8),
+        ],
       ),
+
 
       // Display selected screen
       body: IndexedStack(
