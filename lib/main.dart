@@ -5,6 +5,7 @@ import 'firebase_options.dart';
 import 'theme/app_theme.dart';
 import 'views/login_screen.dart';
 import 'views/main_screen.dart';
+import 'services/database_service.dart';
 
 // Start application
 void main() async {
@@ -16,6 +17,20 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  // Initialize SQLite database
+  final db = await DatabaseService.instance.database;
+
+// Check database tables
+  final tables = await db.rawQuery(
+    "SELECT name FROM sqlite_master WHERE type = 'table'",
+  );
+
+// Display database information
+  debugPrint('SQLite database initialized successfully');
+
+  for (final table in tables) {
+    debugPrint('Table: ${table['name']}');
+  }
 
   // Run application
   runApp(const MyApp());
