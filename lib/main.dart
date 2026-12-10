@@ -6,6 +6,7 @@ import 'theme/app_theme.dart';
 import 'views/login_screen.dart';
 import 'views/main_screen.dart';
 import 'services/database_service.dart';
+import 'services/notification_service.dart';
 
 // Start application
 void main() async {
@@ -31,6 +32,10 @@ void main() async {
   for (final table in tables) {
     debugPrint('Table: ${table['name']}');
   }
+  // Initialize notification service
+  await NotificationService.instance.initialize();
+
+  debugPrint('Notification service initialized successfully');
 
   // Run application
   runApp(const MyApp());

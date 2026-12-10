@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-
+import 'eye_rest_screen.dart';
 
 // Home screen
 class HomeScreen extends StatelessWidget {
@@ -9,370 +9,412 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
 
-    // Get theme colors
-    Color mainColor = Theme.of(context).colorScheme.primary;
-    Color cardColor = Theme.of(context).cardColor;
+    final theme = Theme.of(context);
+    final mainColor = theme.colorScheme.primary;
 
-    // Daily goal values
-    int dailyGoal = 4;
-    int completedBreaks = 0;
+    return SingleChildScrollView(
 
-    double goalProgress = completedBreaks / dailyGoal;
+      padding: const EdgeInsets.all(20),
 
-    return Scaffold(
+      child: Column(
 
-      // Home screen content
-      body: SingleChildScrollView(
+        crossAxisAlignment: CrossAxisAlignment.start,
 
-        child: Padding(
+        children: [
 
-          padding: const EdgeInsets.all(20),
+          // Welcome section
+          const Text(
+            'Hello there!',
+            style: TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
 
-          child: Column(
+          const SizedBox(height: 6),
 
-            crossAxisAlignment: CrossAxisAlignment.start,
+          const Text(
+            'Small breaks, healthier days.',
+            style: TextStyle(
+              fontSize: 14,
+            ),
+          ),
 
-            children: [
+          const SizedBox(height: 24),
 
-              // Welcome text
-              const Text(
-                'Hello there!',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+          // Next break timer card
+          Card(
 
-              const SizedBox(height: 5),
+            color: theme.cardColor,
 
-              // Welcome message
-              const Text(
-                'Small breaks, healthier days.',
-                style: TextStyle(fontSize: 16),
-              ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+            ),
 
-              const SizedBox(height: 25),
+            child: Padding(
 
-              // Break timer card
-              Container(
+              padding: const EdgeInsets.all(24),
 
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-
-                decoration: BoxDecoration(
-                  color: cardColor,
-                  borderRadius: BorderRadius.circular(24),
-                ),
-
-                child: Column(
-
-                  children: [
-
-                    // Timer title
-                    const Text(
-                      'Next Break',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-
-                    const SizedBox(height: 25),
-
-                    // Circular timer
-                    SizedBox(
-
-                      width: 200,
-                      height: 200,
-
-                      child: Stack(
-
-                        alignment: Alignment.center,
-
-                        children: [
-
-                          // Timer circle
-                          SizedBox(
-                            width: 200,
-                            height: 200,
-
-                            child: CircularProgressIndicator(
-                              value: 1.0,
-                              strokeWidth: 9,
-                              color: mainColor,
-                            ),
-                          ),
-
-                          // Timer text
-                          const Column(
-
-                            mainAxisSize: MainAxisSize.min,
-
-                            children: [
-
-                              Text(
-                                '45:00',
-                                style: TextStyle(
-                                  fontSize: 42,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-
-                              Text(
-                                'Focus time',
-                                style: TextStyle(fontSize: 14),
-                              ),
-
-                            ],
-                          ),
-
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 25),
-
-                    // Start timer button
-                    SizedBox(
-
-                      width: double.infinity,
-                      height: 50,
-
-                      child: FilledButton.icon(
-
-                        onPressed: null,
-
-                        icon: const Icon(Icons.play_arrow),
-
-                        label: const Text(
-                          'Start Timer',
-                          style: TextStyle(fontSize: 16),
-                        ),
-
-                      ),
-                    ),
-
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 25),
-
-              // Quick breaks title
-              const Text(
-                'Quick Breaks',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-              const SizedBox(height: 15),
-
-              // Quick break cards
-              Row(
+              child: Column(
 
                 children: [
 
-                  // Eye rest card
-                  Expanded(
-
-                    child: Container(
-
-                      padding: const EdgeInsets.all(16),
-
-                      decoration: BoxDecoration(
-                        color: cardColor,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-
-                      child: Column(
-
-                        crossAxisAlignment: CrossAxisAlignment.start,
-
-                        children: [
-
-                          // Eye rest icon
-                          Icon(
-                            Icons.visibility_outlined,
-                            size: 32,
-                            color: mainColor,
-                          ),
-
-                          const SizedBox(height: 12),
-
-                          // Eye rest title
-                          const Text(
-                            'Eye Rest',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-
-                          const SizedBox(height: 5),
-
-                          // Eye rest duration
-                          const Text(
-                            '20 seconds',
-                            style: TextStyle(fontSize: 13),
-                          ),
-
-                        ],
-                      ),
+                  const Text(
+                    'Next Break',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
 
-                  const SizedBox(width: 12),
+                  const SizedBox(height: 20),
 
-                  // Guided stretch card
-                  Expanded(
+                  // Circular timer
+                  Container(
 
-                    child: Container(
+                    width: 180,
+                    height: 180,
 
-                      padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
 
-                      decoration: BoxDecoration(
-                        color: cardColor,
-                        borderRadius: BorderRadius.circular(20),
+                      shape: BoxShape.circle,
+
+                      border: Border.all(
+                        color: mainColor,
+                        width: 8,
                       ),
 
-                      child: Column(
-
-                        crossAxisAlignment: CrossAxisAlignment.start,
-
-                        children: [
-
-                          // Stretch icon
-                          Icon(
-                            Icons.accessibility_new,
-                            size: 32,
-                            color: mainColor,
-                          ),
-
-                          const SizedBox(height: 12),
-
-                          // Stretch title
-                          const Text(
-                            'Stretch',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-
-                          const SizedBox(height: 5),
-
-                          // Stretch description
-                          const Text(
-                            'Guided exercise',
-                            style: TextStyle(fontSize: 13),
-                          ),
-
-                        ],
-                      ),
                     ),
-                  ),
 
-                ],
-              ),
+                    child: const Column(
 
-              const SizedBox(height: 25),
-
-              // Daily goal card
-              Container(
-
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-
-                decoration: BoxDecoration(
-                  color: cardColor,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-
-                child: Column(
-
-                  crossAxisAlignment: CrossAxisAlignment.start,
-
-                  children: [
-
-                    // Daily goal header
-                    Row(
+                      mainAxisAlignment:
+                      MainAxisAlignment.center,
 
                       children: [
 
-                        // Goal icon
-                        Icon(
-                          Icons.flag_outlined,
-                          size: 28,
-                          color: mainColor,
-                        ),
-
-                        const SizedBox(width: 10),
-
-                        // Goal title
-                        const Text(
-                          'Daily Goal',
+                        Text(
+                          '45:00',
                           style: TextStyle(
-                            fontSize: 20,
+                            fontSize: 40,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
 
-                        const Spacer(),
+                        SizedBox(height: 4),
 
-                        // Completed break count
                         Text(
-                          '$completedBreaks/$dailyGoal',
+                          'Focus time',
                           style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: mainColor,
+                            fontSize: 14,
                           ),
                         ),
 
                       ],
+
                     ),
 
-                    const SizedBox(height: 20),
+                  ),
 
-                    // Daily goal progress bar
-                    ClipRRect(
+                  const SizedBox(height: 24),
 
-                      borderRadius: BorderRadius.circular(10),
+                  // Start timer button
+                  SizedBox(
 
-                      child: LinearProgressIndicator(
+                    width: double.infinity,
+                    height: 48,
 
-                        value: goalProgress,
-                        minHeight: 10,
-                        color: mainColor,
+                    child: FilledButton.icon(
 
-                        backgroundColor:
-                        Theme.of(context)
-                            .colorScheme
-                            .surfaceContainerHighest,
+                      onPressed: null,
 
+                      icon: const Icon(
+                        Icons.play_arrow,
                       ),
+
+                      label: const Text(
+                        'Start Timer',
+                      ),
+
                     ),
 
-                    const SizedBox(height: 15),
+                  ),
 
-                    // Daily goal message
-                    Text(
-                      'Complete $dailyGoal breaks today.',
-                      style: const TextStyle(fontSize: 14),
-                    ),
+                ],
 
-                  ],
-                ),
               ),
 
-              const SizedBox(height: 20),
+            ),
+
+          ),
+
+          const SizedBox(height: 26),
+
+          // Quick breaks section
+          const Text(
+            'Quick Breaks',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          const SizedBox(height: 14),
+
+          Row(
+
+            children: [
+
+              // Eye rest card
+              Expanded(
+
+                child: Card(
+
+                  color: theme.cardColor,
+
+                  clipBehavior: Clip.antiAlias,
+
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+
+                  child: InkWell(
+
+                    // Open eye rest screen
+                    onTap: () {
+
+                      Navigator.push(
+
+                        context,
+
+                        MaterialPageRoute(
+
+                          builder: (context) =>
+                          const EyeRestScreen(),
+
+                        ),
+
+                      );
+
+                    },
+
+                    child: Padding(
+
+                      padding: const EdgeInsets.all(18),
+
+                      child: Column(
+
+                        crossAxisAlignment:
+                        CrossAxisAlignment.start,
+
+                        children: [
+
+                          Icon(
+                            Icons.visibility_outlined,
+                            color: mainColor,
+                            size: 30,
+                          ),
+
+                          const SizedBox(height: 14),
+
+                          const Text(
+                            'Eye Rest',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+
+                          const SizedBox(height: 5),
+
+                          const Text(
+                            '20 seconds',
+                            style: TextStyle(
+                              fontSize: 12,
+                            ),
+                          ),
+
+                        ],
+
+                      ),
+
+                    ),
+
+                  ),
+
+                ),
+
+              ),
+
+              const SizedBox(width: 12),
+
+              // Stretch card
+              Expanded(
+
+                child: Card(
+
+                  color: theme.cardColor,
+
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+
+                  child: Padding(
+
+                    padding: const EdgeInsets.all(18),
+
+                    child: Column(
+
+                      crossAxisAlignment:
+                      CrossAxisAlignment.start,
+
+                      children: [
+
+                        Icon(
+                          Icons.accessibility_new,
+                          color: mainColor,
+                          size: 30,
+                        ),
+
+                        const SizedBox(height: 14),
+
+                        const Text(
+                          'Stretch',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+
+                        const SizedBox(height: 5),
+
+                        const Text(
+                          'Guided exercise',
+                          style: TextStyle(
+                            fontSize: 12,
+                          ),
+                        ),
+
+                      ],
+
+                    ),
+
+                  ),
+
+                ),
+
+              ),
 
             ],
+
           ),
-        ),
+
+          const SizedBox(height: 26),
+
+          // Daily goal section
+          const Text(
+            'Daily Goal',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          const SizedBox(height: 14),
+
+          Card(
+
+            color: theme.cardColor,
+
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+
+            child: Padding(
+
+              padding: const EdgeInsets.all(20),
+
+              child: Column(
+
+                crossAxisAlignment:
+                CrossAxisAlignment.start,
+
+                children: [
+
+                  Row(
+
+                    children: [
+
+                      Icon(
+                        Icons.flag_outlined,
+                        color: mainColor,
+                        size: 26,
+                      ),
+
+                      const SizedBox(width: 10),
+
+                      const Expanded(
+
+                        child: Text(
+                          'Breaks Completed',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+
+                      ),
+
+                      Text(
+                        '0 / 4',
+                        style: TextStyle(
+                          color: mainColor,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+
+                    ],
+
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  LinearProgressIndicator(
+
+                    value: 0,
+
+                    minHeight: 8,
+
+                    borderRadius: BorderRadius.circular(10),
+
+                    color: mainColor,
+
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  const Text(
+                    'Complete 4 breaks today.',
+                    style: TextStyle(
+                      fontSize: 13,
+                    ),
+                  ),
+
+                ],
+
+              ),
+
+            ),
+
+          ),
+
+        ],
+
       ),
+
     );
+
   }
+
 }
