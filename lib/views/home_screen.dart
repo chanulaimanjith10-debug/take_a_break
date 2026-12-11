@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'eye_rest_screen.dart';
+import 'stretch_screen.dart';
 
-// Home screen
 class HomeScreen extends StatelessWidget {
 
   const HomeScreen({super.key});
@@ -22,7 +22,8 @@ class HomeScreen extends StatelessWidget {
 
         children: [
 
-          // Welcome section
+          // ==================== WELCOME SECTION ====================
+
           const Text(
             'Hello there!',
             style: TextStyle(
@@ -42,7 +43,8 @@ class HomeScreen extends StatelessWidget {
 
           const SizedBox(height: 24),
 
-          // Next break timer card
+          // ==================== NEXT BREAK TIMER CARD ====================
+
           Card(
 
             color: theme.cardColor,
@@ -69,7 +71,8 @@ class HomeScreen extends StatelessWidget {
 
                   const SizedBox(height: 20),
 
-                  // Circular timer
+                  // ==================== CIRCULAR TIMER ====================
+
                   Container(
 
                     width: 180,
@@ -111,14 +114,13 @@ class HomeScreen extends StatelessWidget {
                         ),
 
                       ],
-
                     ),
-
                   ),
 
                   const SizedBox(height: 24),
 
-                  // Start timer button
+                  // ==================== START TIMER BUTTON ====================
+
                   SizedBox(
 
                     width: double.infinity,
@@ -137,20 +139,17 @@ class HomeScreen extends StatelessWidget {
                       ),
 
                     ),
-
                   ),
 
                 ],
-
               ),
-
             ),
-
           ),
 
           const SizedBox(height: 26),
 
-          // Quick breaks section
+          // ==================== QUICK BREAKS SECTION ====================
+
           const Text(
             'Quick Breaks',
             style: TextStyle(
@@ -165,7 +164,8 @@ class HomeScreen extends StatelessWidget {
 
             children: [
 
-              // Eye rest card
+              // ==================== EYE REST CARD ====================
+
               Expanded(
 
                 child: Card(
@@ -180,7 +180,6 @@ class HomeScreen extends StatelessWidget {
 
                   child: InkWell(
 
-                    // Open eye rest screen
                     onTap: () {
 
                       Navigator.push(
@@ -193,9 +192,7 @@ class HomeScreen extends StatelessWidget {
                           const EyeRestScreen(),
 
                         ),
-
                       );
-
                     },
 
                     child: Padding(
@@ -235,83 +232,95 @@ class HomeScreen extends StatelessWidget {
                           ),
 
                         ],
-
                       ),
-
                     ),
-
                   ),
-
                 ),
-
               ),
 
               const SizedBox(width: 12),
 
-              // Stretch card
+              // ==================== GUIDED STRETCH CARD ====================
+
               Expanded(
 
                 child: Card(
 
                   color: theme.cardColor,
 
+                  clipBehavior: Clip.antiAlias,
+
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(18),
                   ),
 
-                  child: Padding(
+                  child: InkWell(
 
-                    padding: const EdgeInsets.all(18),
+                    onTap: () {
 
-                    child: Column(
+                      Navigator.push(
 
-                      crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                        context,
 
-                      children: [
+                        MaterialPageRoute(
 
-                        Icon(
-                          Icons.accessibility_new,
-                          color: mainColor,
-                          size: 30,
+                          builder: (context) =>
+                          const StretchScreen(),
+
                         ),
+                      );
+                    },
 
-                        const SizedBox(height: 14),
+                    child: Padding(
 
-                        const Text(
-                          'Stretch',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
+                      padding: const EdgeInsets.all(18),
+
+                      child: Column(
+
+                        crossAxisAlignment:
+                        CrossAxisAlignment.start,
+
+                        children: [
+
+                          Icon(
+                            Icons.accessibility_new,
+                            color: mainColor,
+                            size: 30,
                           ),
-                        ),
 
-                        const SizedBox(height: 5),
+                          const SizedBox(height: 14),
 
-                        const Text(
-                          'Guided exercise',
-                          style: TextStyle(
-                            fontSize: 12,
+                          const Text(
+                            'Stretch',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                        ),
 
-                      ],
+                          const SizedBox(height: 5),
 
+                          const Text(
+                            'Guided exercise',
+                            style: TextStyle(
+                              fontSize: 12,
+                            ),
+                          ),
+
+                        ],
+                      ),
                     ),
-
                   ),
-
                 ),
-
               ),
 
             ],
-
           ),
 
           const SizedBox(height: 26),
 
-          // Daily goal section
+          // ==================== DAILY GOAL SECTION ====================
+
           const Text(
             'Daily Goal',
             style: TextStyle(
@@ -362,7 +371,6 @@ class HomeScreen extends StatelessWidget {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-
                       ),
 
                       Text(
@@ -375,7 +383,6 @@ class HomeScreen extends StatelessWidget {
                       ),
 
                     ],
-
                   ),
 
                   const SizedBox(height: 16),
@@ -402,19 +409,12 @@ class HomeScreen extends StatelessWidget {
                   ),
 
                 ],
-
               ),
-
             ),
-
           ),
 
         ],
-
       ),
-
     );
-
   }
-
 }

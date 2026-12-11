@@ -1,4 +1,3 @@
-
 import 'package:firebase_auth/firebase_auth.dart';
 
 // Authentication service
@@ -27,6 +26,48 @@ class AuthService {
     );
 
     return userCredential;
+  }
+
+  // Send email verification link
+  Future<void> sendVerificationEmail() async {
+
+    User? user = auth.currentUser;
+
+    if (user == null) {
+      throw Exception('User is not logged in.');
+    } else {
+      if (user.emailVerified == false) {
+        await user.sendEmailVerification();
+      }
+    }
+  }
+
+  // Check email verification status
+  Future<bool> checkEmailVerification() async {
+
+    User? user = auth.currentUser;
+
+    if (user == null) {
+      return false;
+    } else {
+
+      // Refresh user information
+      await user.reload();
+
+      User? updatedUser = auth.currentUser;
+
+      if (updatedUser != null) {
+        if (updatedUser.emailVerified == true) {
+
+          // Refresh authentication token
+          await updatedUser.getIdToken(true);
+
+          return true;
+        }
+      }
+
+      return false;
+    }
   }
 
   // Login user

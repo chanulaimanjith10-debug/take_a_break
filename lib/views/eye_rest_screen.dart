@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../services/database_service.dart';
 
-// Eye rest screen
 class EyeRestScreen extends StatefulWidget {
 
   const EyeRestScreen({super.key});
@@ -16,7 +15,8 @@ class EyeRestScreen extends StatefulWidget {
 
 class _EyeRestScreenState extends State<EyeRestScreen> {
 
-  // Timer variables
+  // ==================== TIMER VARIABLES ====================
+
   final int totalSeconds = 20;
 
   int remainingSeconds = 20;
@@ -27,7 +27,8 @@ class _EyeRestScreenState extends State<EyeRestScreen> {
   bool isCompleted = false;
   bool isSaving = false;
 
-  // Start or resume timer
+  // ==================== TIMER FUNCTIONS ====================
+
   void startTimer() {
 
     if (isRunning || isCompleted || isSaving) {
@@ -41,6 +42,11 @@ class _EyeRestScreenState extends State<EyeRestScreen> {
     timer = Timer.periodic(
       const Duration(seconds: 1),
           (currentTimer) {
+
+        if (!mounted) {
+          currentTimer.cancel();
+          return;
+        }
 
         if (remainingSeconds > 1) {
 
@@ -64,7 +70,6 @@ class _EyeRestScreenState extends State<EyeRestScreen> {
     );
   }
 
-  // Pause timer
   void pauseTimer() {
 
     timer?.cancel();
@@ -74,7 +79,6 @@ class _EyeRestScreenState extends State<EyeRestScreen> {
     });
   }
 
-  // Reset timer
   void resetTimer() {
 
     if (isSaving) {
@@ -90,7 +94,8 @@ class _EyeRestScreenState extends State<EyeRestScreen> {
     });
   }
 
-  // Complete eye rest and save record
+  // ==================== SAVE COMPLETED EYE REST ====================
+
   Future<void> completeEyeRest() async {
 
     setState(() {
@@ -112,6 +117,7 @@ class _EyeRestScreenState extends State<EyeRestScreen> {
 
       await showDialog<void>(
         context: context,
+
         builder: (dialogContext) {
 
           return AlertDialog(
@@ -132,10 +138,13 @@ class _EyeRestScreenState extends State<EyeRestScreen> {
             actions: [
 
               TextButton(
+
                 onPressed: () {
                   Navigator.pop(dialogContext);
                 },
+
                 child: const Text('Done'),
+
               ),
 
             ],
@@ -143,17 +152,20 @@ class _EyeRestScreenState extends State<EyeRestScreen> {
         },
       );
 
-    } catch (e) {
+    } catch (error) {
 
       if (!mounted) {
         return;
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
+
         const SnackBar(
+
           content: Text(
             'Unable to save eye rest record.',
           ),
+
         ),
       );
 
@@ -169,7 +181,8 @@ class _EyeRestScreenState extends State<EyeRestScreen> {
     }
   }
 
-  // Get timer button text
+  // ==================== BUTTON FUNCTIONS ====================
+
   String getButtonText() {
 
     if (isCompleted) {
@@ -191,8 +204,11 @@ class _EyeRestScreenState extends State<EyeRestScreen> {
     }
   }
 
-  // Handle timer button
   void handleTimerButton() {
+
+    if (isSaving) {
+      return;
+    }
 
     if (isCompleted) {
 
@@ -210,7 +226,8 @@ class _EyeRestScreenState extends State<EyeRestScreen> {
     }
   }
 
-  // Release timer resources
+  // ==================== DISPOSE TIMER ====================
+
   @override
   void dispose() {
 
@@ -219,7 +236,8 @@ class _EyeRestScreenState extends State<EyeRestScreen> {
     super.dispose();
   }
 
-  // Eye rest user interface
+  // ==================== EYE REST SCREEN UI ====================
+
   @override
   Widget build(BuildContext context) {
 
@@ -245,7 +263,8 @@ class _EyeRestScreenState extends State<EyeRestScreen> {
 
               const SizedBox(height: 16),
 
-              // Eye rest heading
+              // ==================== EYE REST HEADING ====================
+
               Icon(
                 Icons.visibility_outlined,
                 size: 48,
@@ -255,7 +274,9 @@ class _EyeRestScreenState extends State<EyeRestScreen> {
               const SizedBox(height: 16),
 
               Text(
+
                 '20-20-20 Rule',
+
                 style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
@@ -266,15 +287,21 @@ class _EyeRestScreenState extends State<EyeRestScreen> {
               const SizedBox(height: 12),
 
               const Text(
+
                 'Every 20 minutes, look at something '
                     '20 feet away for 20 seconds.',
+
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 16),
+
+                style: TextStyle(
+                  fontSize: 16,
+                ),
               ),
 
               const SizedBox(height: 40),
 
-              // Circular countdown timer
+              // ==================== CIRCULAR COUNTDOWN TIMER ====================
+
               SizedBox(
 
                 width: 230,
@@ -293,8 +320,7 @@ class _EyeRestScreenState extends State<EyeRestScreen> {
 
                       child: CircularProgressIndicator(
 
-                        value:
-                        remainingSeconds / totalSeconds,
+                        value: remainingSeconds / totalSeconds,
 
                         strokeWidth: 10,
 
@@ -314,7 +340,9 @@ class _EyeRestScreenState extends State<EyeRestScreen> {
                       children: [
 
                         Text(
+
                           '00:${remainingSeconds.toString().padLeft(2, '0')}',
+
                           style: const TextStyle(
                             fontSize: 48,
                             fontWeight: FontWeight.bold,
@@ -324,9 +352,11 @@ class _EyeRestScreenState extends State<EyeRestScreen> {
                         const SizedBox(height: 8),
 
                         Text(
+
                           isCompleted
                               ? 'Completed!'
                               : 'Eye rest time',
+
                           style: const TextStyle(
                             fontSize: 16,
                           ),
@@ -341,7 +371,8 @@ class _EyeRestScreenState extends State<EyeRestScreen> {
 
               const SizedBox(height: 40),
 
-              // Start pause and resume button
+              // ==================== START PAUSE AND RESUME BUTTON ====================
+
               SizedBox(
 
                 width: double.infinity,
@@ -354,24 +385,28 @@ class _EyeRestScreenState extends State<EyeRestScreen> {
                       : handleTimerButton,
 
                   icon: Icon(
+
                     isRunning
                         ? Icons.pause
                         : Icons.play_arrow,
+
                   ),
 
                   label: Text(
+
                     getButtonText(),
+
                     style: const TextStyle(
                       fontSize: 16,
                     ),
                   ),
-
                 ),
               ),
 
               const SizedBox(height: 12),
 
-              // Reset button
+              // ==================== RESET BUTTON ====================
+
               SizedBox(
 
                 width: double.infinity,
@@ -392,7 +427,8 @@ class _EyeRestScreenState extends State<EyeRestScreen> {
 
               const SizedBox(height: 28),
 
-              // Eye rest information card
+              // ==================== EYE REST INFORMATION CARD ====================
+
               Card(
 
                 child: Padding(
@@ -421,7 +457,9 @@ class _EyeRestScreenState extends State<EyeRestScreen> {
                           children: [
 
                             Text(
+
                               'Relax your eyes',
+
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,

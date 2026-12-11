@@ -5,6 +5,7 @@ import 'firebase_options.dart';
 import 'theme/app_theme.dart';
 import 'views/login_screen.dart';
 import 'views/main_screen.dart';
+import 'views/email_verification_screen.dart';
 import 'services/database_service.dart';
 import 'services/notification_service.dart';
 
@@ -18,20 +19,22 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
   // Initialize SQLite database
   final db = await DatabaseService.instance.database;
 
-// Check database tables
+  // Check database tables
   final tables = await db.rawQuery(
     "SELECT name FROM sqlite_master WHERE type = 'table'",
   );
 
-// Display database information
+  // Display database information
   debugPrint('SQLite database initialized successfully');
 
   for (final table in tables) {
     debugPrint('Table: ${table['name']}');
   }
+
   // Initialize notification service
   await NotificationService.instance.initialize();
 
@@ -60,15 +63,16 @@ class MyApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.system,
 
-      // Check user authentication
+      // Check user authentication and email verification
       home: StreamBuilder<User?>(
 
-        stream: FirebaseAuth.instance.authStateChanges(),
+        stream: FirebaseAuth.instance.userChanges(),
 
         builder: (context, snapshot) {
 
           // Wait for authentication state
-          if (snapshot.connectionState == ConnectionState.waiting) {
+          if (snapshot.connectionState ==
+              ConnectionState.waiting) {
 
             return const Scaffold(
               body: Center(
@@ -80,14 +84,29 @@ class MyApp extends StatelessWidget {
 
             return const Scaffold(
               body: Center(
-                child: Text('Unable to check login status.'),
+                child: Text(
+                  'Unable to check login status.',
+                ),
               ),
             );
 
           } else if (snapshot.hasData) {
 
-            // User is already logged in
-            return const MainScreen();
+            // Get current logged-in user
+            User user = snapshot.data!;
+
+            // Check email verification status
+            if (user.emailVerified == true) {
+
+              // Open main screen for verified users
+              return const MainScreen();
+
+            } else {
+
+              // Open email verification screen
+              return const EmailVerificationScreen();
+
+            }
 
           } else {
 

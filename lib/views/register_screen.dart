@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/auth_service.dart';
@@ -49,6 +48,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   // Registration function
   Future<void> register() async {
 
+    // Prevent multiple registration attempts
+    if (isLoading) {
+      return;
+    }
+
     // Validate input fields
     if (formKey.currentState!.validate() == false) {
       return;
@@ -67,16 +71,41 @@ class _RegisterScreenState extends State<RegisterScreen> {
         passwordController.text,
       );
 
-      // Return to login screen
-      await authService.logoutUser();
+      // Send verification email
+      try {
 
+        await authService.sendVerificationEmail();
+
+        if (!mounted) {
+          return;
+        }
+
+        showMessage(
+          'Verification email sent successfully!',
+        );
+
+      } catch (error) {
+
+        debugPrint('Verification email error: $error');
+
+        if (!mounted) {
+          return;
+        }
+
+        showMessage(
+          'Account created. Please resend the verification email.',
+        );
+      }
+
+      // Return to authentication screen
       if (!mounted) {
         return;
       }
 
-      showMessage('Account created successfully!');
-
-      Navigator.pop(context);
+      Navigator.popUntil(
+        context,
+            (route) => route.isFirst,
+      );
 
     } on FirebaseAuthException catch (e) {
 
@@ -126,7 +155,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
           isLoading = false;
         });
       }
-
     }
   }
 
@@ -253,11 +281,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     validator: (value) {
 
                       if (value == null || value.trim().isEmpty) {
-                        return 'Please enter your full name';
-                      } else {
-                        return null;
-                      }
 
+                        return 'Please enter your full name';
+
+                      } else {
+
+                        return null;
+
+                      }
                     },
                   ),
 
@@ -301,7 +332,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         return null;
 
                       }
-
                     },
                   ),
 
@@ -359,7 +389,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         return null;
 
                       }
-
                     },
                   ),
 
@@ -418,7 +447,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         return null;
 
                       }
-
                     },
                   ),
 

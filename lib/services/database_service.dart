@@ -3,7 +3,6 @@ import 'package:path/path.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uuid/uuid.dart';
 
-// Database service
 class DatabaseService {
 
   // Create a single database service instance
@@ -40,12 +39,20 @@ class DatabaseService {
     );
 
     return await openDatabase(
+
       filePath,
+
       version: 1,
+
       onConfigure: (db) async {
+
+        // Enable foreign key support
         await db.execute('PRAGMA foreign_keys = ON');
+
       },
+
       onCreate: createTables,
+
     );
   }
 
@@ -113,7 +120,7 @@ class DatabaseService {
       )
     ''');
 
-    // Create milestone badges table
+    // Create user badges table
     await db.execute('''
       CREATE TABLE user_badges (
         id TEXT PRIMARY KEY,
@@ -125,7 +132,8 @@ class DatabaseService {
       )
     ''');
   }
-  // Save completed break record
+
+  // Add completed break record
   Future<String> addBreakLog(
       String breakType,
       int duration,
@@ -135,27 +143,31 @@ class DatabaseService {
     final user = FirebaseAuth.instance.currentUser;
 
     if (user == null) {
+
       throw Exception('User is not logged in.');
     }
 
     // Validate break information
     if (breakType.trim().isEmpty || duration <= 0) {
+
       throw Exception('Invalid break information.');
     }
 
     // Get database connection
     final db = await database;
 
-    // Generate unique record ID
+    // Generate unique break ID
     String id = const Uuid().v4();
 
     // Get current date and time
     String currentTime =
     DateTime.now().toUtc().toIso8601String();
 
-    // Insert break record
+    // Save completed break record
     await db.insert(
+
       'break_logs',
+
       {
         'id': id,
         'user_id': user.uid,
@@ -166,6 +178,7 @@ class DatabaseService {
         'sync_status': 0,
         'is_deleted': 0,
       },
+
     );
 
     return id;
@@ -178,20 +191,27 @@ class DatabaseService {
     final user = FirebaseAuth.instance.currentUser;
 
     if (user == null) {
+
       throw Exception('User is not logged in.');
     }
 
     // Get database connection
     final db = await database;
 
-    // Get records belonging to current user
+    // Get active break records for current user
     return await db.query(
+
       'break_logs',
+
       where: 'user_id = ? AND is_deleted = ?',
+
       whereArgs: [user.uid, 0],
+
       orderBy: 'completed_at DESC',
+
     );
   }
+
   // Update completed break record
   Future<int> updateBreakLog(
       String id,
@@ -203,11 +223,13 @@ class DatabaseService {
     final user = FirebaseAuth.instance.currentUser;
 
     if (user == null) {
+
       throw Exception('User is not logged in.');
     }
 
     // Validate break information
     if (breakType.trim().isEmpty || duration <= 0) {
+
       throw Exception('Invalid break information.');
     }
 
@@ -220,17 +242,23 @@ class DatabaseService {
 
     // Update break record
     return await db.update(
+
       'break_logs',
+
       {
         'break_type': breakType.trim(),
         'duration': duration,
         'updated_at': currentTime,
         'sync_status': 0,
       },
+
       where: 'id = ? AND user_id = ? AND is_deleted = ?',
+
       whereArgs: [id, user.uid, 0],
+
     );
   }
+
   // Delete completed break record
   Future<int> deleteBreakLog(String id) async {
 
@@ -238,6 +266,7 @@ class DatabaseService {
     final user = FirebaseAuth.instance.currentUser;
 
     if (user == null) {
+
       throw Exception('User is not logged in.');
     }
 
@@ -250,14 +279,827 @@ class DatabaseService {
 
     // Mark break record as deleted
     return await db.update(
+
       'break_logs',
+
       {
         'is_deleted': 1,
         'updated_at': currentTime,
         'sync_status': 0,
       },
+
       where: 'id = ? AND user_id = ? AND is_deleted = ?',
+
       whereArgs: [id, user.uid, 0],
+
+    );
+  }
+
+  // Create a new custom routine
+  Future<String> addRoutine(
+      String routineName,
+      String description,
+      List<Map<String, dynamic>> steps,
+      ) async {
+
+    // Get current logged-in user
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+
+      throw Exception('User is not logged in.');
+    }
+
+    // Validate routine information
+    validateRoutine(routineName, steps);
+
+    // Get database connection
+    final db = await database;
+
+    // Generate unique routine ID
+    String routineId = const Uuid().v4();
+
+    // Get current date and time
+    String currentTime =
+    DateTime.now().toUtc().toIso8601String();
+
+    // Save routine and exercises together
+    await db.transaction((txn) async {
+
+      // Save routine information
+      await txn.insert(
+
+        'routines',
+
+        {
+          'id': routineId,
+          'user_id': user.uid,
+          'routine_name': routineName.trim(),
+          'description': description.trim(),
+          'created_at': currentTime,
+          'updated_at': currentTime,
+          'sync_status': 0,
+          'is_deleted': 0,
+        },
+
+      );
+
+      // Save each routine exercise
+      for (int i = 0; i < steps.length; i++) {
+
+        await txn.insert(
+
+          'routine_steps',
+
+          {
+            'id': const Uuid().v4(),
+            'routine_id': routineId,
+            'exercise_name':
+            steps[i]['exercise_name'].toString().trim(),
+            'duration': steps[i]['duration'],
+            'step_order': i + 1,
+            'updated_at': currentTime,
+            'sync_status': 0,
+            'is_deleted': 0,
+          },
+
+        );
+      }
+    });
+
+    return routineId;
+  }
+
+  // Get saved custom routines
+  Future<List<Map<String, dynamic>>> getRoutines() async {
+
+    // Get current logged-in user
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+
+      throw Exception('User is not logged in.');
+    }
+
+    // Get database connection
+    final db = await database;
+
+    // Get active routines for current user
+    return await db.query(
+
+      'routines',
+
+      where: 'user_id = ? AND is_deleted = ?',
+
+      whereArgs: [user.uid, 0],
+
+      orderBy: 'created_at DESC',
+
+    );
+  }
+
+  // Get exercises for selected routine
+  Future<List<Map<String, dynamic>>> getRoutineSteps(
+      String routineId,
+      ) async {
+
+    // Get current logged-in user
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+
+      throw Exception('User is not logged in.');
+    }
+
+    // Get database connection
+    final db = await database;
+
+    // Get active exercises in correct order
+    return await db.rawQuery(
+
+      '''
+      SELECT routine_steps.*
+      FROM routine_steps
+
+      INNER JOIN routines
+      ON routine_steps.routine_id = routines.id
+
+      WHERE routines.id = ?
+      AND routines.user_id = ?
+      AND routines.is_deleted = 0
+      AND routine_steps.is_deleted = 0
+
+      ORDER BY routine_steps.step_order ASC
+      ''',
+
+      [routineId, user.uid],
+
+    );
+  }
+
+  // Update an existing custom routine
+  Future<void> updateRoutine(
+      String routineId,
+      String routineName,
+      String description,
+      List<Map<String, dynamic>> steps,
+      ) async {
+
+    // Get current logged-in user
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+
+      throw Exception('User is not logged in.');
+    }
+
+    // Validate routine information
+    validateRoutine(routineName, steps);
+
+    // Get database connection
+    final db = await database;
+
+    // Get current date and time
+    String currentTime =
+    DateTime.now().toUtc().toIso8601String();
+
+    // Update routine and exercises together
+    await db.transaction((txn) async {
+
+      // Update routine information
+      int updatedRows = await txn.update(
+
+        'routines',
+
+        {
+          'routine_name': routineName.trim(),
+          'description': description.trim(),
+          'updated_at': currentTime,
+          'sync_status': 0,
+        },
+
+        where: 'id = ? AND user_id = ? AND is_deleted = ?',
+
+        whereArgs: [routineId, user.uid, 0],
+
+      );
+
+      // Check if routine exists
+      if (updatedRows == 0) {
+
+        throw Exception('Routine not found.');
+      }
+
+      // Mark previous exercises as deleted
+      await txn.update(
+
+        'routine_steps',
+
+        {
+          'is_deleted': 1,
+          'updated_at': currentTime,
+          'sync_status': 0,
+        },
+
+        where: 'routine_id = ? AND is_deleted = ?',
+
+        whereArgs: [routineId, 0],
+
+      );
+
+      // Save updated exercises
+      for (int i = 0; i < steps.length; i++) {
+
+        await txn.insert(
+
+          'routine_steps',
+
+          {
+            'id': const Uuid().v4(),
+            'routine_id': routineId,
+            'exercise_name':
+            steps[i]['exercise_name'].toString().trim(),
+            'duration': steps[i]['duration'],
+            'step_order': i + 1,
+            'updated_at': currentTime,
+            'sync_status': 0,
+            'is_deleted': 0,
+          },
+
+        );
+      }
+    });
+  }
+
+  // Delete selected custom routine
+  Future<void> deleteRoutine(String routineId) async {
+
+    // Get current logged-in user
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+
+      throw Exception('User is not logged in.');
+    }
+
+    // Get database connection
+    final db = await database;
+
+    // Get current date and time
+    String currentTime =
+    DateTime.now().toUtc().toIso8601String();
+
+    // Delete routine and exercises together
+    await db.transaction((txn) async {
+
+      // Mark routine as deleted
+      int updatedRows = await txn.update(
+
+        'routines',
+
+        {
+          'is_deleted': 1,
+          'updated_at': currentTime,
+          'sync_status': 0,
+        },
+
+        where: 'id = ? AND user_id = ? AND is_deleted = ?',
+
+        whereArgs: [routineId, user.uid, 0],
+
+      );
+
+      // Check if routine exists
+      if (updatedRows == 0) {
+
+        throw Exception('Routine not found.');
+      }
+
+      // Mark routine exercises as deleted
+      await txn.update(
+
+        'routine_steps',
+
+        {
+          'is_deleted': 1,
+          'updated_at': currentTime,
+          'sync_status': 0,
+        },
+
+        where: 'routine_id = ? AND is_deleted = ?',
+
+        whereArgs: [routineId, 0],
+
+      );
+    });
+  }
+
+  // Validate custom routine information
+  void validateRoutine(
+      String routineName,
+      List<Map<String, dynamic>> steps,
+      ) {
+
+    // Check routine name
+    if (routineName.trim().isEmpty) {
+
+      throw Exception('Please enter a routine name.');
+    }
+
+    // Check if routine has exercises
+    if (steps.isEmpty) {
+
+      throw Exception('Please add at least one exercise.');
+    }
+
+    // Validate each exercise
+    for (final step in steps) {
+
+      final exerciseName = step['exercise_name'];
+
+      final duration = step['duration'];
+
+      // Check exercise name
+      if (exerciseName is! String ||
+          exerciseName.trim().isEmpty) {
+
+        throw Exception('Please enter an exercise name.');
+      }
+
+      // Check exercise duration
+      if (duration is! int || duration <= 0) {
+
+        throw Exception('Please enter a valid duration.');
+      }
+    }
+  }
+
+  // Get today's completed break count
+  Future<int> getTodayBreakCount() async {
+
+    // Get completed break records
+    final logs = await getBreakLogs();
+
+    // Get current date
+    DateTime today = DateTime.now();
+
+    int count = 0;
+
+    // Check each completed break
+    for (final log in logs) {
+
+      // Convert saved date to local time
+      DateTime completedDate = DateTime.parse(
+        log['completed_at'].toString(),
+      ).toLocal();
+
+      // Check if break was completed today
+      if (completedDate.year == today.year &&
+          completedDate.month == today.month &&
+          completedDate.day == today.day) {
+
+        count++;
+      }
+    }
+
+    return count;
+  }
+
+  // Get today's active duration in seconds
+  Future<int> getTodayActiveSeconds() async {
+
+    // Get completed break records
+    final logs = await getBreakLogs();
+
+    // Get current date
+    DateTime today = DateTime.now();
+
+    int totalSeconds = 0;
+
+    // Check each completed break
+    for (final log in logs) {
+
+      // Convert saved date to local time
+      DateTime completedDate = DateTime.parse(
+        log['completed_at'].toString(),
+      ).toLocal();
+
+      // Check if break was completed today
+      if (completedDate.year == today.year &&
+          completedDate.month == today.month &&
+          completedDate.day == today.day) {
+
+        String breakType =
+        log['break_type'].toString();
+
+        // Include stretching activities only
+        if (breakType == 'Guided Stretch' ||
+            breakType == 'Custom Routine') {
+
+          totalSeconds =
+              totalSeconds + (log['duration'] as int);
+        }
+      }
+    }
+
+    return totalSeconds;
+  }
+
+  // Get completed breaks for the last seven days
+  Future<List<int>> getWeeklyBreakCounts() async {
+
+    // Get completed break records
+    final logs = await getBreakLogs();
+
+    // Get current date
+    DateTime today = DateTime.now();
+
+    // Create a list for seven days
+    List<int> weeklyCounts = List.filled(7, 0);
+
+    // Check each day in the last seven days
+    for (int i = 0; i < 7; i++) {
+
+      DateTime selectedDate = DateTime(
+        today.year,
+        today.month,
+        today.day - (6 - i),
+      );
+
+      // Check completed break records
+      for (final log in logs) {
+
+        // Convert saved date to local time
+        DateTime completedDate = DateTime.parse(
+          log['completed_at'].toString(),
+        ).toLocal();
+
+        // Check if break belongs to selected date
+        if (completedDate.year == selectedDate.year &&
+            completedDate.month == selectedDate.month &&
+            completedDate.day == selectedDate.day) {
+
+          weeklyCounts[i]++;
+        }
+      }
+    }
+
+    return weeklyCounts;
+  }
+
+  // Get active duration for the last seven days
+  Future<List<int>> getWeeklyActiveSeconds() async {
+
+    // Get completed break records
+    final logs = await getBreakLogs();
+
+    // Get current date
+    DateTime today = DateTime.now();
+
+    // Create a list for seven days
+    List<int> weeklySeconds = List.filled(7, 0);
+
+    // Check each day in the last seven days
+    for (int i = 0; i < 7; i++) {
+
+      DateTime selectedDate = DateTime(
+        today.year,
+        today.month,
+        today.day - (6 - i),
+      );
+
+      // Check completed break records
+      for (final log in logs) {
+
+        // Convert saved date to local time
+        DateTime completedDate = DateTime.parse(
+          log['completed_at'].toString(),
+        ).toLocal();
+
+        // Check if break belongs to selected date
+        if (completedDate.year == selectedDate.year &&
+            completedDate.month == selectedDate.month &&
+            completedDate.day == selectedDate.day) {
+
+          String breakType =
+          log['break_type'].toString();
+
+          // Include stretching activities only
+          if (breakType == 'Guided Stretch' ||
+              breakType == 'Custom Routine') {
+
+            weeklySeconds[i] =
+                weeklySeconds[i] +
+                    (log['duration'] as int);
+          }
+        }
+      }
+    }
+
+    return weeklySeconds;
+  }
+
+  // Get today's break count by type
+  Future<Map<String, int>> getTodayBreakBreakdown() async {
+
+    // Get completed break records
+    final logs = await getBreakLogs();
+
+    // Get current date
+    DateTime today = DateTime.now();
+
+    // Create break type counters
+    Map<String, int> breakdown = {
+      'Guided Stretch': 0,
+      'Eye Rest': 0,
+      'Custom Routine': 0,
+    };
+
+    // Check each completed break
+    for (final log in logs) {
+
+      // Convert saved date to local time
+      DateTime completedDate = DateTime.parse(
+        log['completed_at'].toString(),
+      ).toLocal();
+
+      // Check if break was completed today
+      if (completedDate.year == today.year &&
+          completedDate.month == today.month &&
+          completedDate.day == today.day) {
+
+        String breakType =
+        log['break_type'].toString();
+
+        // Update existing break type count
+        if (breakdown.containsKey(breakType)) {
+
+          breakdown[breakType] =
+              breakdown[breakType]! + 1;
+
+        } else {
+
+          // Add a new break type
+          breakdown[breakType] = 1;
+        }
+      }
+    }
+
+    return breakdown;
+  }
+
+  // Get completed break counts for each day
+  Future<Map<DateTime, int>> getDailyBreakCounts() async {
+
+    // Get completed break records
+    final logs = await getBreakLogs();
+
+    // Store completed break counts by date
+    Map<DateTime, int> dailyCounts = {};
+
+    // Check each completed break
+    for (final log in logs) {
+
+      // Convert saved date to local time
+      DateTime completedDate = DateTime.parse(
+        log['completed_at'].toString(),
+      ).toLocal();
+
+      // Get date without time
+      DateTime date = DateTime(
+        completedDate.year,
+        completedDate.month,
+        completedDate.day,
+      );
+
+      // Update daily break count
+      if (dailyCounts.containsKey(date)) {
+
+        dailyCounts[date] = dailyCounts[date]! + 1;
+
+      } else {
+
+        dailyCounts[date] = 1;
+      }
+    }
+
+    return dailyCounts;
+  }
+
+  // Calculate current daily streak
+  Future<int> getCurrentStreak() async {
+
+    // Get completed break counts by date
+    final dailyCounts = await getDailyBreakCounts();
+
+    // Set daily break goal
+    int dailyGoal = 4;
+
+    int streak = 0;
+
+    // Get current date
+    DateTime now = DateTime.now();
+
+    DateTime selectedDate = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    );
+
+    // Get today's completed break count
+    int todayCount = dailyCounts[selectedDate] ?? 0;
+
+    // Start from yesterday if today's goal is not completed
+    if (todayCount < dailyGoal) {
+
+      selectedDate = DateTime(
+        selectedDate.year,
+        selectedDate.month,
+        selectedDate.day - 1,
+      );
+    }
+
+    // Count consecutive completed days
+    while ((dailyCounts[selectedDate] ?? 0) >= dailyGoal) {
+
+      streak++;
+
+      // Move to previous day
+      selectedDate = DateTime(
+        selectedDate.year,
+        selectedDate.month,
+        selectedDate.day - 1,
+      );
+    }
+
+    return streak;
+  }
+
+  // Calculate longest daily streak
+  Future<int> getLongestStreak() async {
+
+    // Get completed break counts by date
+    final dailyCounts = await getDailyBreakCounts();
+
+    // Set daily break goal
+    int dailyGoal = 4;
+
+    int longestStreak = 0;
+    int currentStreak = 0;
+
+    DateTime? previousDate;
+
+    // Get and sort completed dates
+    List<DateTime> dates = dailyCounts.keys.toList();
+
+    dates.sort();
+
+    // Get current date
+    DateTime now = DateTime.now();
+
+    DateTime today = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    );
+
+    // Check each completed date
+    for (final date in dates) {
+
+      // Ignore future dates
+      if (date.isAfter(today)) {
+
+        continue;
+      }
+
+      int count = dailyCounts[date] ?? 0;
+
+      // Check if daily goal was completed
+      if (count >= dailyGoal) {
+
+        // Get expected previous date
+        DateTime expectedDate = DateTime(
+          date.year,
+          date.month,
+          date.day - 1,
+        );
+
+        // Check if dates are consecutive
+        if (previousDate == expectedDate) {
+
+          currentStreak++;
+
+        } else {
+
+          currentStreak = 1;
+        }
+
+        // Update longest streak
+        if (currentStreak > longestStreak) {
+
+          longestStreak = currentStreak;
+        }
+
+        previousDate = date;
+
+      } else {
+
+        // Reset streak if daily goal was not completed
+        currentStreak = 0;
+
+        previousDate = null;
+      }
+    }
+
+    return longestStreak;
+  }
+
+  // Save unlocked badge
+  Future<void> unlockBadge(String badgeName) async {
+
+    // Get current logged-in user
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+
+      throw Exception('User is not logged in.');
+    }
+
+    // Get database connection
+    final db = await database;
+
+    // Get current date and time
+    String currentTime =
+    DateTime.now().toUtc().toIso8601String();
+
+    // Save badge without creating duplicates
+    await db.insert(
+
+      'user_badges',
+
+      {
+        'id': const Uuid().v4(),
+        'user_id': user.uid,
+        'badge_name': badgeName,
+        'unlocked_at': currentTime,
+        'sync_status': 0,
+      },
+
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+
+    );
+  }
+
+  // Check and unlock milestone badges
+  Future<void> checkMilestoneBadges() async {
+
+    // Get longest completed streak
+    int longestStreak = await getLongestStreak();
+
+    // Unlock three-day milestone
+    if (longestStreak >= 3) {
+
+      await unlockBadge('Healthy Start');
+    }
+
+    // Unlock seven-day milestone
+    if (longestStreak >= 7) {
+
+      await unlockBadge('Weekly Champion');
+    }
+
+    // Unlock fourteen-day milestone
+    if (longestStreak >= 14) {
+
+      await unlockBadge('Habit Master');
+    }
+  }
+
+  // Get unlocked badges for current user
+  Future<List<Map<String, dynamic>>> getUnlockedBadges() async {
+
+    // Get current logged-in user
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+
+      throw Exception('User is not logged in.');
+    }
+
+    // Get database connection
+    final db = await database;
+
+    // Get saved badges
+    return await db.query(
+
+      'user_badges',
+
+      where: 'user_id = ?',
+
+      whereArgs: [user.uid],
+
+      orderBy: 'unlocked_at ASC',
+
     );
   }
 }
