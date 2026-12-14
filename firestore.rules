@@ -1,0 +1,32 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function acceptsUploads(userId) {
+      return isOwner(userId)
+        && !exists(/databases/$(database)/documents/users/$(userId)/account_state/deletion);
+    }
+
+    match /users/{userId}/preferences/settings {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if acceptsUploads(userId);
+    }
+
+    match /users/{userId}/{collectionName}/{recordId} {
+      allow read, delete: if isOwner(userId)
+        && collectionName in ['break_logs', 'routines', 'badges'];
+      allow create, update: if collectionName in ['break_logs', 'routines', 'badges']
+        && acceptsUploads(userId);
+    }
+
+    match /users/{userId}/account_state/deletion {
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['started'])
+        && request.resource.data.started == true;
+    }
+  }
+}

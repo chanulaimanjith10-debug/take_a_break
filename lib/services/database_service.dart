@@ -9,7 +9,16 @@ class DatabaseService {
   static final DatabaseService instance =
   DatabaseService._internal();
 
-  DatabaseService._internal();
+  // Store the database file name
+  final String databaseFileName;
+
+  // Create the main database service
+  DatabaseService._internal()
+      : databaseFileName = 'take_a_break.db';
+
+  // Create a separate database service for testing
+  DatabaseService.forTesting()
+      : databaseFileName = 'badge_test.db';
 
   Database? _database;
 
@@ -35,7 +44,7 @@ class DatabaseService {
 
     String filePath = join(
       databasePath,
-      'take_a_break.db',
+      databaseFileName,
     );
 
     return await openDatabase(
@@ -54,6 +63,18 @@ class DatabaseService {
       onCreate: createTables,
 
     );
+  }
+
+  // Close the database connection
+  Future<void> closeDatabase() async {
+
+    if (_database != null) {
+
+      await _database!.close();
+
+      _database = null;
+
+    }
   }
 
   // Create database tables
@@ -1102,4 +1123,105 @@ class DatabaseService {
 
     );
   }
+
+  // Get settings for the current user
+  Future<Map<String, dynamic>> getUserSettings() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      throw Exception('User is not logged in.');
+    }
+
+    final db = await database;
+    final settings = await db.query(
+      'user_settings',
+      where: 'user_id = ?',
+      whereArgs: [user.uid],
+      limit: 1,
+    );
+
+    if (settings.isNotEmpty) {
+      return settings.first;
+    } else {
+      // Create default settings for a new user
+      await db.insert(
+        'user_settings',
+        {
+          'user_id': user.uid,
+          'break_interval': 45,
+          'daily_goal': 4,
+          'notifications_enabled': 1,
+          'theme_mode': 'system',
+          'updated_at': '1970-01-01T00:00:00.000Z',
+          'sync_status': 0,
+        },
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+
+      final savedSettings = await db.query(
+        'user_settings',
+        where: 'user_id = ?',
+        whereArgs: [user.uid],
+        limit: 1,
+      );
+      return savedSettings.first;
+    }
+  }
+
+  // Save user settings
+  Future<void> saveUserSettings(
+      int breakInterval,
+      int dailyGoal,
+      bool notificationsEnabled,
+      String themeMode,
+      ) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      throw Exception('User is not logged in.');
+    }
+
+    // Validate settings
+    if (breakInterval <= 0) {
+      throw Exception('Invalid break interval.');
+    }
+    if (dailyGoal <= 0) {
+      throw Exception('Invalid daily goal.');
+    }
+    if (themeMode != 'light' &&
+        themeMode != 'dark' &&
+        themeMode != 'system') {
+      throw Exception('Invalid theme mode.');
+    }
+
+    // Convert notification status to integer
+    int notificationStatus;
+    if (notificationsEnabled == true) {
+      notificationStatus = 1;
+    } else {
+      notificationStatus = 0;
+    }
+
+    final db = await database;
+    String currentTime = DateTime.now().toUtc().toIso8601String();
+
+    // Insert or replace settings for the current user
+    await db.insert(
+      'user_settings',
+      {
+        'user_id': user.uid,
+        'break_interval': breakInterval,
+        'daily_goal': dailyGoal,
+        'notifications_enabled': notificationStatus,
+        'theme_mode': themeMode,
+        'updated_at': currentTime,
+        'sync_status': 0,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  // Reset user settings to default values
+  Future<void> resetUserSettings() async {
+    await saveUserSettings(45, 4, true, 'system');
+  }
 }
+

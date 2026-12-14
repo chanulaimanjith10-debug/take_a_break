@@ -1,3 +1,4 @@
+
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../services/notification_service.dart';
@@ -5,13 +6,20 @@ import '../services/notification_service.dart';
 // Timer screen
 class TimerScreen extends StatefulWidget {
 
-  const TimerScreen({super.key});
+  final ValueNotifier<int> remainingTime;
+  final ValueNotifier<bool> timerRunning;
+
+  const TimerScreen({
+    super.key,
+    required this.remainingTime,
+    required this.timerRunning,
+  });
 
   @override
-  State<TimerScreen> createState() => _TimerScreenState();
+  State<TimerScreen> createState() => TimerScreenState();
 }
 
-class _TimerScreenState extends State<TimerScreen> {
+class TimerScreenState extends State<TimerScreen> {
 
   // Timer variables
   Timer? timer;
@@ -26,12 +34,29 @@ class _TimerScreenState extends State<TimerScreen> {
   int selectedMinutes = 45;
 
   int remainingSeconds = 45 * 60;
-  //Time Test Cord
-  //int remainingSeconds = 10;
 
   bool isRunning = false;
 
   final List<int> intervals = [20, 30, 45, 60];
+
+  // Update shared timer information
+  void updateTimerInformation() {
+
+    widget.remainingTime.value = remainingSeconds;
+
+    widget.timerRunning.value = isRunning;
+
+  }
+
+  // Update the screen and shared timer information
+  @override
+  void setState(VoidCallback fn) {
+
+    super.setState(fn);
+
+    updateTimerInformation();
+
+  }
 
   // Select break interval
   Future<void> selectInterval(int minutes) async {
@@ -63,7 +88,9 @@ class _TimerScreenState extends State<TimerScreen> {
     }
 
     setState(() {
+
       isProcessing = true;
+
     });
 
     try {
@@ -90,10 +117,13 @@ class _TimerScreenState extends State<TimerScreen> {
       } else {
 
         ScaffoldMessenger.of(context).showSnackBar(
+
           const SnackBar(
+
             content: Text(
               'Notifications are disabled. Timer will still run.',
             ),
+
           ),
         );
       }
@@ -106,7 +136,9 @@ class _TimerScreenState extends State<TimerScreen> {
       }
 
       endTime = DateTime.now().add(
+
         Duration(seconds: remainingSeconds),
+
       );
 
       setState(() {
@@ -116,7 +148,9 @@ class _TimerScreenState extends State<TimerScreen> {
       });
 
       timer = Timer.periodic(
+
         const Duration(seconds: 1),
+
             (currentTimer) {
 
           if (!mounted || endTime == null) {
@@ -154,6 +188,7 @@ class _TimerScreenState extends State<TimerScreen> {
             });
 
             showBreakMessage();
+
           }
         },
       );
@@ -165,8 +200,11 @@ class _TimerScreenState extends State<TimerScreen> {
       if (mounted) {
 
         ScaffoldMessenger.of(context).showSnackBar(
+
           const SnackBar(
+
             content: Text('Unable to start timer.'),
+
           ),
         );
       }
@@ -232,8 +270,11 @@ class _TimerScreenState extends State<TimerScreen> {
       if (mounted) {
 
         ScaffoldMessenger.of(context).showSnackBar(
+
           const SnackBar(
+
             content: Text('Unable to cancel reminder.'),
+
           ),
         );
       }
@@ -283,8 +324,11 @@ class _TimerScreenState extends State<TimerScreen> {
       if (mounted) {
 
         ScaffoldMessenger.of(context).showSnackBar(
+
           const SnackBar(
+
             content: Text('Unable to cancel reminder.'),
+
           ),
         );
       }
@@ -316,6 +360,7 @@ class _TimerScreenState extends State<TimerScreen> {
     seconds.toString().padLeft(2, '0');
 
     return '$minuteText:$secondText';
+
   }
 
   // Get timer button text
@@ -407,6 +452,7 @@ class _TimerScreenState extends State<TimerScreen> {
     timer?.cancel();
 
     super.dispose();
+
   }
 
   // Build timer screen
@@ -430,7 +476,7 @@ class _TimerScreenState extends State<TimerScreen> {
 
         children: [
 
-          // Screen heading
+          // Display screen heading
           const Text(
 
             'Break Timer',
@@ -442,7 +488,6 @@ class _TimerScreenState extends State<TimerScreen> {
               fontWeight: FontWeight.bold,
 
             ),
-
           ),
 
           const SizedBox(height: 6),
@@ -453,7 +498,7 @@ class _TimerScreenState extends State<TimerScreen> {
 
           const SizedBox(height: 28),
 
-          // Break interval selection
+          // Display break interval selection
           const Text(
 
             'Break Interval',
@@ -465,7 +510,6 @@ class _TimerScreenState extends State<TimerScreen> {
               fontWeight: FontWeight.bold,
 
             ),
-
           ),
 
           const SizedBox(height: 14),
@@ -498,16 +542,14 @@ class _TimerScreenState extends State<TimerScreen> {
 
                     }
                   },
-
                 ),
 
             ],
-
           ),
 
           const SizedBox(height: 36),
 
-          // Circular countdown timer
+          // Display circular countdown timer
           Center(
 
             child: SizedBox(
@@ -540,7 +582,6 @@ class _TimerScreenState extends State<TimerScreen> {
                       theme.colorScheme.surfaceContainerHighest,
 
                     ),
-
                   ),
 
                   Column(
@@ -561,7 +602,6 @@ class _TimerScreenState extends State<TimerScreen> {
                           fontWeight: FontWeight.bold,
 
                         ),
-
                       ),
 
                       const SizedBox(height: 8),
@@ -575,24 +615,19 @@ class _TimerScreenState extends State<TimerScreen> {
                           fontSize: 15,
 
                         ),
-
                       ),
 
                     ],
-
                   ),
 
                 ],
-
               ),
-
             ),
-
           ),
 
           const SizedBox(height: 36),
 
-          // Start, pause and resume button
+          // Display start, pause and resume button
           SizedBox(
 
             width: double.infinity,
@@ -633,12 +668,11 @@ class _TimerScreenState extends State<TimerScreen> {
               ),
 
             ),
-
           ),
 
           const SizedBox(height: 12),
 
-          // Reset button
+          // Display reset button
           SizedBox(
 
             width: double.infinity,
@@ -655,12 +689,11 @@ class _TimerScreenState extends State<TimerScreen> {
               label: const Text('Reset'),
 
             ),
-
           ),
 
           const SizedBox(height: 28),
 
-          // Healthy reminder card
+          // Display healthy reminder card
           Card(
 
             child: Padding(
@@ -701,7 +734,6 @@ class _TimerScreenState extends State<TimerScreen> {
                             fontWeight: FontWeight.bold,
 
                           ),
-
                         ),
 
                         SizedBox(height: 6),
@@ -712,23 +744,16 @@ class _TimerScreenState extends State<TimerScreen> {
                         ),
 
                       ],
-
                     ),
-
                   ),
 
                 ],
-
               ),
-
             ),
-
           ),
 
         ],
-
       ),
-
     );
   }
 }

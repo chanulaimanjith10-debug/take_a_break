@@ -1,30 +1,30 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-
-import 'package:take_a_break/main.dart';
+import 'package:take_a_break/services/settings_sync_service.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  test('Settings sync accepts valid cloud settings', () {
+    final settings = {
+      'break_interval': 30,
+      'daily_goal': 10,
+      'notifications_enabled': 1,
+      'theme_mode': 'dark',
+      'updated_at': '2026-12-12T01:00:00.000Z',
+    };
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    final service = SettingsSyncService.instance;
+    expect(service.hasValidSettings(settings), isTrue);
+    expect(service.readUpdatedAt(settings)?.isUtc, isTrue);
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  test('Settings sync rejects a malformed cloud record', () {
+    final settings = {
+      'break_interval': 30,
+      'daily_goal': 0,
+      'notifications_enabled': 1,
+      'theme_mode': 'wrong',
+      'updated_at': 'invalid',
+    };
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(SettingsSyncService.instance.hasValidSettings(settings), isFalse);
   });
 }

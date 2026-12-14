@@ -3,27 +3,22 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
-// Notification service
-class NotificationService {
+import 'database_service.dart';
 
-  static final NotificationService instance =
-  NotificationService._internal();
+class NotificationService {
+  static final NotificationService instance = NotificationService._internal();
 
   NotificationService._internal();
 
   final FlutterLocalNotificationsPlugin notifications =
   FlutterLocalNotificationsPlugin();
 
-  // Initialize notification service
+  // Set up Android notifications and the device time zone.
   Future<void> initialize() async {
-
     tz.initializeTimeZones();
 
     final timeZone = await FlutterTimezone.getLocalTimezone();
-
-    tz.setLocalLocation(
-      tz.getLocation(timeZone.identifier),
-    );
+    tz.setLocalLocation(tz.getLocation(timeZone.identifier));
 
     const androidSettings = AndroidInitializationSettings(
       '@mipmap/ic_launcher',
@@ -33,37 +28,45 @@ class NotificationService {
       android: androidSettings,
     );
 
-    await notifications.initialize(
-      settings: settings,
-    );
+    await notifications.initialize(settings: settings);
   }
 
-  // Request notification permission
-  Future<bool> requestPermission() async {
-
-    final android = notifications
-        .resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
-
-    if (android != null) {
-
-      final allowed =
-      await android.requestNotificationsPermission();
-
-      return allowed ?? false;
-
-    } else {
-
+  // Read the saved reminder preference from SQLite.
+  Future<bool> areBreakRemindersEnabled() async {
+    try {
+      final settings = await DatabaseService.instance.getUserSettings();
+      return settings['notifications_enabled'] == 1;
+    } catch (error) {
+      // If settings cannot be read, let the timer run quietly.
       return false;
     }
   }
 
-  // Schedule break reminder
-  Future<void> scheduleBreakReminder(int seconds) async {
+  // Ask for Android permission only when reminders are enabled.
+  Future<bool> requestPermission() async {
+    final remindersEnabled = await areBreakRemindersEnabled();
 
-    if (seconds <= 0) {
-      return;
+    if (!remindersEnabled) {
+      return false;
     }
+
+    final android = notifications.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+
+    if (android == null) {
+      return false;
+    }
+
+    final allowed = await android.requestNotificationsPermission();
+    return allowed ?? false;
+  }
+
+  // Schedule a reminder using the latest saved preference.
+  Future<void> scheduleBreakReminder(int seconds) async {
+    if (seconds <= 0) return;
+
+    final remindersEnabled = await areBreakRemindersEnabled();
+    if (!remindersEnabled) return;
 
     const androidDetails = AndroidNotificationDetails(
       'break_reminders',
@@ -75,26 +78,23 @@ class NotificationService {
       enableVibration: true,
     );
 
-    const details = NotificationDetails(
-      android: androidDetails,
+    const details = NotificationDetails(android: androidDetails);
+    final reminderTime = tz.TZDateTime.now(tz.local).add(
+      Duration(seconds: seconds),
     );
 
     await notifications.zonedSchedule(
       id: 1,
       title: 'Time to Take a Break!',
       body: 'Stand up, stretch and relax your eyes.',
-      scheduledDate: tz.TZDateTime.now(tz.local).add(
-        Duration(seconds: seconds),
-      ),
+      scheduledDate: reminderTime,
       notificationDetails: details,
-      androidScheduleMode:
-      AndroidScheduleMode.inexactAllowWhileIdle,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
     );
   }
 
-  // Cancel break reminder
+  // Cancel the pending reminder when the timer pauses or resets.
   Future<void> cancelBreakReminder() async {
-
     await notifications.cancel(id: 1);
   }
 }

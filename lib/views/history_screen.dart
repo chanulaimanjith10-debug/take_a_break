@@ -1,3 +1,4 @@
+
 import 'package:material_ui/material_ui.dart';
 import '../services/database_service.dart';
 
@@ -7,10 +8,10 @@ class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
 
   @override
-  State<HistoryScreen> createState() => _HistoryScreenState();
+  State<HistoryScreen> createState() => HistoryScreenState();
 }
 
-class _HistoryScreenState extends State<HistoryScreen> {
+class HistoryScreenState extends State<HistoryScreen> {
 
   // Database service
   final DatabaseService databaseService =
@@ -22,22 +23,28 @@ class _HistoryScreenState extends State<HistoryScreen> {
   bool isLoading = true;
   String errorMessage = '';
 
-  @override
-  void initState() {
-    super.initState();
-
-    loadBreakLogs();
-  }
   // History filter
   String selectedFilter = 'All';
 
   final List<String> filterOptions = [
     'All',
     'Eye Rest',
+    'Guided Stretch',
+    'Custom Routine',
     'Stretch',
     'Walking',
     'Other Break',
   ];
+
+  // Load initial history records
+  @override
+  void initState() {
+
+    super.initState();
+
+    loadBreakLogs();
+
+  }
 
   // Load break records from SQLite
   Future<void> loadBreakLogs() async {
@@ -51,33 +58,69 @@ class _HistoryScreenState extends State<HistoryScreen> {
       }
 
       setState(() {
+
         breakLogs = records;
         isLoading = false;
         errorMessage = '';
+
       });
 
-    } catch (e) {
+    } catch (error) {
 
       if (!mounted) {
         return;
       }
 
       setState(() {
+
         isLoading = false;
         errorMessage = 'Unable to load break history.';
+
       });
+
+      debugPrint('History loading error: $error');
 
     }
   }
 
-  // Add new break record
-  Future<void> addBreakRecord() async {
+  // Display add or edit break dialog
+  Future<void> showBreakForm(
+      Map<String, dynamic>? record,
+      ) async {
 
     String breakType = 'Eye Rest';
-
     String durationText = '';
+    String dialogTitle = 'Add Break Record';
+    String buttonText = 'Save Record';
+
+    if (record != null) {
+
+      breakType = record['break_type'];
+      durationText = record['duration'].toString();
+
+      dialogTitle = 'Edit Break Record';
+      buttonText = 'Save Changes';
+
+    }
 
     final formKey = GlobalKey<FormState>();
+
+    final List<String> breakTypes = [
+
+      'Eye Rest',
+      'Guided Stretch',
+      'Custom Routine',
+      'Stretch',
+      'Walking',
+      'Other Break',
+
+    ];
+
+    if (!breakTypes.contains(breakType)) {
+
+      breakTypes.add(breakType);
+
+    }
 
     bool? confirm = await showDialog<bool>(
 
@@ -87,7 +130,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
         return AlertDialog(
 
-          title: const Text('Add Break Record'),
+          title: Text(dialogTitle),
 
           content: SingleChildScrollView(
 
@@ -107,40 +150,30 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     initialValue: breakType,
 
                     decoration: const InputDecoration(
+
                       labelText: 'Break Type',
                       border: OutlineInputBorder(),
+
                     ),
 
-                    items: const [
+                    items: breakTypes.map((type) {
 
-                      DropdownMenuItem(
-                        value: 'Eye Rest',
-                        child: Text('Eye Rest'),
-                      ),
+                      return DropdownMenuItem<String>(
 
-                      DropdownMenuItem(
-                        value: 'Stretch',
-                        child: Text('Stretch'),
-                      ),
+                        value: type,
+                        child: Text(type),
 
-                      DropdownMenuItem(
-                        value: 'Walking',
-                        child: Text('Walking'),
-                      ),
+                      );
 
-                      DropdownMenuItem(
-                        value: 'Other Break',
-                        child: Text('Other Break'),
-                      ),
-
-                    ],
+                    }).toList(),
 
                     onChanged: (value) {
 
                       if (value != null) {
-                        breakType = value;
-                      }
 
+                        breakType = value;
+
+                      }
                     },
                   ),
 
@@ -149,15 +182,21 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   // Enter break duration
                   TextFormField(
 
+                    initialValue: durationText,
+
                     keyboardType: TextInputType.number,
 
                     decoration: const InputDecoration(
+
                       labelText: 'Duration (seconds)',
                       border: OutlineInputBorder(),
+
                     ),
 
                     onChanged: (value) {
+
                       durationText = value;
+
                     },
 
                     validator: (value) {
@@ -184,7 +223,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
           actions: [
 
-            // Cancel adding record
             TextButton(
 
               onPressed: () {
@@ -197,7 +235,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
             ),
 
-            // Confirm adding record
             ElevatedButton(
 
               onPressed: () {
@@ -207,10 +244,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   Navigator.pop(dialogContext, true);
 
                 }
-
               },
 
-              child: const Text('Save Record'),
+              child: Text(buttonText),
 
             ),
 
@@ -223,17 +259,45 @@ class _HistoryScreenState extends State<HistoryScreen> {
       return;
     }
 
-    // Save record to SQLite
+    // Save confirmed break information
     if (confirm == true) {
 
       try {
 
         int duration = int.parse(durationText.trim());
 
-        await databaseService.addBreakLog(
-          breakType,
-          duration,
-        );
+        String message;
+
+        if (record == null) {
+
+          await databaseService.addBreakLog(
+            breakType,
+            duration,
+          );
+
+          message = 'Break record added successfully!';
+
+        } else {
+
+          int updatedRows =
+          await databaseService.updateBreakLog(
+
+            record['id'],
+            breakType,
+            duration,
+
+          );
+
+          if (updatedRows > 0) {
+
+            message = 'Break record updated successfully!';
+
+          } else {
+
+            message = 'Record could not be updated.';
+
+          }
+        }
 
         await loadBreakLogs();
 
@@ -241,241 +305,55 @@ class _HistoryScreenState extends State<HistoryScreen> {
           return;
         }
 
-        ScaffoldMessenger.of(context).showSnackBar(
+        showMessage(message);
 
-          const SnackBar(
-            content: Text(
-              'Break record added successfully!',
-            ),
-          ),
-
-        );
-
-      } catch (e) {
+      } catch (error) {
 
         if (!mounted) {
           return;
         }
 
-        ScaffoldMessenger.of(context).showSnackBar(
+        showMessage('Unable to save break record.');
 
-          const SnackBar(
-            content: Text(
-              'Unable to add break record.',
-            ),
-          ),
-
-        );
+        debugPrint('Break saving error: $error');
 
       }
     }
   }
-  // Edit break record
+
+  // Add new break record
+  Future<void> addBreakRecord() async {
+
+    await showBreakForm(null);
+
+  }
+
+  // Edit existing break record
   Future<void> editBreakRecord(
       Map<String, dynamic> record,
       ) async {
 
-    String breakType = record['break_type'];
+    await showBreakForm(record);
 
-    String durationText = record['duration'].toString();
-
-    final formKey = GlobalKey<FormState>();
-
-    final breakTypes = [
-      'Eye Rest',
-      'Stretch',
-      'Walking',
-      'Other Break',
-    ];
-
-    if (!breakTypes.contains(breakType)) {
-      breakTypes.add(breakType);
-    }
-
-    bool? confirm = await showDialog<bool>(
-
-      context: context,
-
-      builder: (dialogContext) {
-
-        return AlertDialog(
-
-          title: const Text('Edit Break Record'),
-
-          content: SingleChildScrollView(
-
-            child: Form(
-
-              key: formKey,
-
-              child: Column(
-
-                mainAxisSize: MainAxisSize.min,
-
-                children: [
-
-                  // Select break type
-                  DropdownButtonFormField<String>(
-
-                    initialValue: breakType,
-
-                    decoration: const InputDecoration(
-                      labelText: 'Break Type',
-                      border: OutlineInputBorder(),
-                    ),
-
-                    items: breakTypes.map((type) {
-
-                      return DropdownMenuItem<String>(
-                        value: type,
-                        child: Text(type),
-                      );
-
-                    }).toList(),
-
-                    onChanged: (value) {
-
-                      if (value != null) {
-                        breakType = value;
-                      }
-
-                    },
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // Edit break duration
-                  TextFormField(
-
-                    initialValue: durationText,
-
-                    keyboardType: TextInputType.number,
-
-                    decoration: const InputDecoration(
-                      labelText: 'Duration (seconds)',
-                      border: OutlineInputBorder(),
-                    ),
-
-                    onChanged: (value) {
-                      durationText = value;
-                    },
-
-                    validator: (value) {
-
-                      int? duration =
-                      int.tryParse(value?.trim() ?? '');
-
-                      if (duration == null || duration <= 0) {
-
-                        return 'Enter a valid duration';
-
-                      } else {
-
-                        return null;
-
-                      }
-                    },
-                  ),
-
-                ],
-              ),
-            ),
-          ),
-
-          actions: [
-
-            // Cancel editing
-            TextButton(
-
-              onPressed: () {
-                Navigator.pop(dialogContext, false);
-              },
-
-              child: const Text('Cancel'),
-
-            ),
-
-            // Confirm changes
-            ElevatedButton(
-
-              onPressed: () {
-
-                if (formKey.currentState!.validate()) {
-
-                  Navigator.pop(dialogContext, true);
-
-                }
-              },
-
-              child: const Text('Save Changes'),
-
-            ),
-
-          ],
-        );
-      },
-    );
-
-    if (!mounted) {
-      return;
-    }
-
-    // Update SQLite record
-    if (confirm == true) {
-
-      try {
-
-        int updatedRows = await databaseService.updateBreakLog(
-          record['id'],
-          breakType,
-          int.parse(durationText.trim()),
-        );
-
-        await loadBreakLogs();
-
-        if (!mounted) {
-          return;
-        }
-
-        if (updatedRows > 0) {
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Break record updated successfully!'),
-            ),
-          );
-
-        } else {
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Record could not be updated.'),
-            ),
-          );
-
-        }
-
-      } catch (e) {
-
-        if (!mounted) {
-          return;
-        }
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Unable to update break record.'),
-          ),
-        );
-
-      }
-    }
   }
+
+  // Display feedback message
+  void showMessage(String message) {
+
+    ScaffoldMessenger.of(context).showSnackBar(
+
+      SnackBar(
+        content: Text(message),
+      ),
+
+    );
+  }
+
   // Delete break record
   Future<void> deleteBreakRecord(
       Map<String, dynamic> record,
       ) async {
 
-    // Display confirmation dialog
     bool? confirm = await showDialog<bool>(
 
       context: context,
@@ -487,28 +365,32 @@ class _HistoryScreenState extends State<HistoryScreen> {
           title: const Text('Delete Record'),
 
           content: Text(
+
             'Are you sure you want to delete '
                 'this ${record['break_type']} record?',
+
           ),
 
           actions: [
 
-            // Cancel deletion
             TextButton(
 
               onPressed: () {
+
                 Navigator.pop(dialogContext, false);
+
               },
 
               child: const Text('Cancel'),
 
             ),
 
-            // Confirm deletion
             TextButton(
 
               onPressed: () {
+
                 Navigator.pop(dialogContext, true);
+
               },
 
               child: const Text(
@@ -531,13 +413,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
       return;
     }
 
-    // Delete SQLite record
+    // Delete confirmed record
     if (confirm == true) {
 
       try {
 
-        int deletedRows = await databaseService.deleteBreakLog(
+        int deletedRows =
+        await databaseService.deleteBreakLog(
+
           record['id'],
+
         );
 
         await loadBreakLogs();
@@ -548,33 +433,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
         if (deletedRows > 0) {
 
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Break record deleted successfully!'),
-            ),
-          );
+          showMessage('Break record deleted successfully!');
 
         } else {
 
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Record could not be deleted.'),
-            ),
-          );
+          showMessage('Record could not be deleted.');
 
         }
 
-      } catch (e) {
+      } catch (error) {
 
         if (!mounted) {
           return;
         }
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Unable to delete break record.'),
-          ),
-        );
+        showMessage('Unable to delete break record.');
+
+        debugPrint('Break deletion error: $error');
 
       }
     }
@@ -623,6 +498,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     completedDate.minute.toString().padLeft(2, '0');
 
     return '$day/$month/$year - $hour:$minute';
+
   }
 
   // Get break icon
@@ -637,6 +513,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
     } else if (type.contains('stretch')) {
 
       return Icons.accessibility_new;
+
+    } else if (type.contains('routine')) {
+
+      return Icons.list_alt_outlined;
 
     } else if (type.contains('walk')) {
 
@@ -671,6 +551,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }
 
     return total;
+
   }
 
   // Calculate today's total break duration
@@ -695,7 +576,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }
 
     return total;
+
   }
+
   // Filter break records
   List<Map<String, dynamic>> getFilteredBreakLogs() {
 
@@ -717,15 +600,203 @@ class _HistoryScreenState extends State<HistoryScreen> {
       }
 
       return filteredLogs;
+
     }
   }
 
+  // Create summary card
+  Widget buildSummaryCard(
+      BuildContext context,
+      IconData icon,
+      String value,
+      String label,
+      ) {
+
+    final theme = Theme.of(context);
+
+    return Card(
+
+      child: Padding(
+
+        padding: const EdgeInsets.all(16),
+
+        child: Column(
+
+          crossAxisAlignment: CrossAxisAlignment.start,
+
+          children: [
+
+            Icon(
+
+              icon,
+              color: theme.colorScheme.primary,
+              size: 26,
+
+            ),
+
+            const SizedBox(height: 12),
+
+            Text(
+
+              value,
+
+              style: TextStyle(
+
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.primary,
+
+              ),
+            ),
+
+            const SizedBox(height: 6),
+
+            Text(
+
+              label,
+
+              style: const TextStyle(
+                fontSize: 12,
+              ),
+
+            ),
+
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Create individual break record card
+  Widget buildBreakCard(
+      Map<String, dynamic> record,
+      ) {
+
+    final theme = Theme.of(context);
+
+    return Card(
+
+      margin: const EdgeInsets.only(bottom: 12),
+
+      child: ListTile(
+
+        contentPadding: const EdgeInsets.all(14),
+
+        leading: CircleAvatar(
+
+          backgroundColor:
+          theme.colorScheme.primaryContainer,
+
+          child: Icon(
+
+            getBreakIcon(record['break_type']),
+
+            color: theme.colorScheme.primary,
+
+          ),
+        ),
+
+        title: Text(
+
+          record['break_type'],
+
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+          ),
+
+        ),
+
+        subtitle: Text(
+
+          '${formatDuration(record['duration'])}\n'
+              '${formatDate(record['completed_at'])}',
+
+        ),
+
+        isThreeLine: true,
+
+        // Display edit and delete options
+        trailing: PopupMenuButton<String>(
+
+          icon: const Icon(Icons.more_vert),
+
+          onSelected: (value) {
+
+            if (value == 'edit') {
+
+              editBreakRecord(record);
+
+            } else if (value == 'delete') {
+
+              deleteBreakRecord(record);
+
+            }
+          },
+
+          itemBuilder: (context) {
+
+            return const [
+
+              PopupMenuItem<String>(
+
+                value: 'edit',
+
+                child: Row(
+
+                  children: [
+
+                    Icon(Icons.edit_outlined),
+
+                    SizedBox(width: 12),
+
+                    Text('Edit Record'),
+
+                  ],
+                ),
+              ),
+
+              PopupMenuItem<String>(
+
+                value: 'delete',
+
+                child: Row(
+
+                  children: [
+
+                    Icon(
+                      Icons.delete_outline,
+                      color: Colors.redAccent,
+                    ),
+
+                    SizedBox(width: 12),
+
+                    Text(
+
+                      'Delete Record',
+
+                      style: TextStyle(
+                        color: Colors.redAccent,
+                      ),
+
+                    ),
+
+                  ],
+                ),
+              ),
+
+            ];
+          },
+        ),
+      ),
+    );
+  }
+
+  // Build history screen
   @override
   Widget build(BuildContext context) {
 
     final theme = Theme.of(context);
 
-    // Get filtered break records
     final filteredLogs = getFilteredBreakLogs();
 
     // Display loading indicator
@@ -766,7 +837,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
     } else {
 
-      // Display history screen
       return RefreshIndicator(
 
         onRefresh: loadBreakLogs,
@@ -779,16 +849,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
           children: [
 
-            // History heading
+            // Display history heading
             const Text(
 
               'Break History',
 
               style: TextStyle(
+
                 fontSize: 26,
                 fontWeight: FontWeight.bold,
-              ),
 
+              ),
             ),
 
             const SizedBox(height: 6),
@@ -799,7 +870,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
             const SizedBox(height: 24),
 
-            // Daily summary cards
+            // Display daily summary cards
             Row(
 
               children: [
@@ -807,12 +878,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 Expanded(
 
                   child: buildSummaryCard(
+
                     context,
                     Icons.coffee_outlined,
                     getTodayBreaks().toString(),
                     "Today's Breaks",
-                  ),
 
+                  ),
                 ),
 
                 const SizedBox(width: 12),
@@ -820,12 +892,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 Expanded(
 
                   child: buildSummaryCard(
+
                     context,
                     Icons.schedule,
                     formatDuration(getTodayDuration()),
                     'Total Break Time',
-                  ),
 
+                  ),
                 ),
 
               ],
@@ -833,7 +906,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
             const SizedBox(height: 28),
 
-            // Recent breaks heading and add button
+            // Display recent breaks heading
             Row(
 
               mainAxisAlignment:
@@ -848,17 +921,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     'Recent Breaks',
 
                     style: TextStyle(
+
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
+
                     ),
-
                   ),
-
                 ),
 
                 const SizedBox(width: 8),
 
-                // Add break button
                 FilledButton.icon(
 
                   onPressed: addBreakRecord,
@@ -872,27 +944,33 @@ class _HistoryScreenState extends State<HistoryScreen> {
               ],
             ),
 
-            const SizedBox(height: 14),
+            const SizedBox(height: 20),
 
-            // Break type filter
-            const SizedBox(height: 16),
-
+            // Display break type filter
             DropdownButtonFormField<String>(
+
               initialValue: selectedFilter,
 
               decoration: InputDecoration(
+
                 labelText: 'Filter by break type',
+
                 prefixIcon: const Icon(Icons.filter_list),
+
                 border: OutlineInputBorder(
+
                   borderRadius: BorderRadius.circular(12),
+
                 ),
               ),
 
               items: filterOptions.map((String option) {
 
                 return DropdownMenuItem<String>(
+
                   value: option,
                   child: Text(option),
+
                 );
 
               }).toList(),
@@ -902,16 +980,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 if (value != null) {
 
                   setState(() {
-                    selectedFilter = value;
-                  });
 
+                    selectedFilter = value;
+
+                  });
                 }
               },
             ),
 
             const SizedBox(height: 16),
 
-            // Display empty history
+            // Display empty history message
             if (filteredLogs.isEmpty)
 
               Padding(
@@ -925,29 +1004,38 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   children: [
 
                     Icon(
+
                       Icons.history,
+
                       size: 65,
+
                       color: theme.colorScheme.primary,
+
                     ),
 
                     const SizedBox(height: 16),
 
-                    const Text(
+                    Text(
 
-                      'No break records yet',
+                      selectedFilter == 'All'
+                          ? 'No break records yet'
+                          : 'No matching break records',
 
-                      style: TextStyle(
+                      style: const TextStyle(
+
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                      ),
 
+                      ),
                     ),
 
                     const SizedBox(height: 8),
 
-                    const Text(
+                    Text(
 
-                      'Your completed breaks will appear here.',
+                      selectedFilter == 'All'
+                          ? 'Your completed breaks will appear here.'
+                          : 'Try selecting another break type.',
 
                       textAlign: TextAlign.center,
 
@@ -962,188 +1050,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
             // Display saved break records
               for (final record in filteredLogs)
 
-                Card(
-
-                  margin: const EdgeInsets.only(
-                    bottom: 12,
-                  ),
-
-                  child: ListTile(
-
-                    contentPadding:
-                    const EdgeInsets.all(14),
-
-                    leading: CircleAvatar(
-
-                      backgroundColor:
-                      theme.colorScheme.primaryContainer,
-
-                      child: Icon(
-
-                        getBreakIcon(record['break_type']),
-
-                        color: theme.colorScheme.primary,
-
-                      ),
-                    ),
-
-                    title: Text(
-
-                      record['break_type'],
-
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                      ),
-
-                    ),
-
-                    subtitle: Text(
-
-                      '${formatDuration(record['duration'])}\n'
-                          '${formatDate(record['completed_at'])}',
-
-                    ),
-
-                    isThreeLine: true,
-
-                    // Break record options
-                    trailing: PopupMenuButton<String>(
-
-                      icon: const Icon(Icons.more_vert),
-
-                      onSelected: (value) {
-
-                        if (value == 'edit') {
-
-                          editBreakRecord(record);
-
-                        } else if (value == 'delete') {
-
-                          deleteBreakRecord(record);
-
-                        }
-                      },
-
-                      itemBuilder: (context) {
-
-                        return const [
-
-                          PopupMenuItem<String>(
-
-                            value: 'edit',
-
-                            child: Row(
-
-                              children: [
-
-                                Icon(Icons.edit_outlined),
-
-                                SizedBox(width: 12),
-
-                                Text('Edit Record'),
-
-                              ],
-                            ),
-                          ),
-
-                          PopupMenuItem<String>(
-
-                            value: 'delete',
-
-                            child: Row(
-
-                              children: [
-
-                                Icon(
-                                  Icons.delete_outline,
-                                  color: Colors.redAccent,
-                                ),
-
-                                SizedBox(width: 12),
-
-                                Text(
-                                  'Delete Record',
-                                  style: TextStyle(
-                                    color: Colors.redAccent,
-                                  ),
-                                ),
-
-                              ],
-                            ),
-                          ),
-
-                        ];
-                      },
-                    ),
-
-                  ),
-                ),
+                buildBreakCard(record),
 
           ],
         ),
       );
     }
-  }
-
-  // Create summary card
-  Widget buildSummaryCard(
-
-      BuildContext context,
-      IconData icon,
-      String value,
-      String label,
-
-      ) {
-
-    final theme = Theme.of(context);
-
-    return Card(
-
-      child: Padding(
-
-        padding: const EdgeInsets.all(16),
-
-        child: Column(
-
-          crossAxisAlignment: CrossAxisAlignment.start,
-
-          children: [
-
-            Icon(
-              icon,
-              color: theme.colorScheme.primary,
-              size: 26,
-            ),
-
-            const SizedBox(height: 12),
-
-            Text(
-
-              value,
-
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: theme.colorScheme.primary,
-              ),
-
-            ),
-
-            const SizedBox(height: 6),
-
-            Text(
-
-              label,
-
-              style: const TextStyle(
-                fontSize: 12,
-              ),
-
-            ),
-
-          ],
-        ),
-      ),
-    );
   }
 }

@@ -1,121 +1,188 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:firebase_core/firebase_core.dart';
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'firebase_options.dart';
+import 'services/database_service.dart';
+import 'services/history_sync_service.dart';
+import 'services/notification_service.dart';
+import 'services/settings_sync_service.dart';
+import 'services/routine_badge_sync_service.dart';
 import 'theme/app_theme.dart';
+import 'views/email_verification_screen.dart';
 import 'views/login_screen.dart';
 import 'views/main_screen.dart';
-import 'views/email_verification_screen.dart';
-import 'services/database_service.dart';
-import 'services/notification_service.dart';
 
-// Start application
-void main() async {
-
-  // Prepare Flutter
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialize Firebase
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  // Initialize SQLite database
-  final db = await DatabaseService.instance.database;
-
-  // Check database tables
-  final tables = await db.rawQuery(
-    "SELECT name FROM sqlite_master WHERE type = 'table'",
-  );
-
-  // Display database information
-  debugPrint('SQLite database initialized successfully');
-
-  for (final table in tables) {
-    debugPrint('Table: ${table['name']}');
-  }
-
-  // Initialize notification service
+  await DatabaseService.instance.database;
   await NotificationService.instance.initialize();
 
-  debugPrint('Notification service initialized successfully');
-
-  // Run application
   runApp(const MyApp());
 }
 
-// Main application
-class MyApp extends StatelessWidget {
-
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
   @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  late final StreamSubscription<User?> authSubscription;
+
+  Timer? historySyncTimer;
+  User? currentUser;
+  String? settingsUserId;
+
+  int settingsRequest = 0;
+
+  bool checkingAuth = true;
+  bool loadingSettings = false;
+  bool authError = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Listen for login, logout and email verification changes.
+    authSubscription = FirebaseAuth.instance.userChanges().listen(
+      updateUser,
+      onError: (Object error) {
+        if (!mounted) return;
+
+        setState(() {
+          checkingAuth = false;
+          authError = true;
+        });
+      },
+    );
+  }
+
+  // Restore settings before opening the signed-in user's Home screen.
+  Future<void> updateUser(User? user) async {
+    if (!mounted) return;
+
+    String? userId;
+
+    if (user != null && user.emailVerified) {
+      userId = user.uid;
+    }
+
+    final accountChanged = settingsUserId != userId;
+
+    setState(() {
+      currentUser = user;
+      checkingAuth = false;
+      authError = false;
+
+      if (accountChanged) {
+        settingsUserId = userId;
+        loadingSettings = userId != null;
+      }
+    });
+
+    if (!accountChanged) return;
+
+    final request = ++settingsRequest;
+    AppTheme.applyMode('system');
+
+    historySyncTimer?.cancel();
+    if (userId == null) return;
+
+    final historySync = HistorySyncService.instance.sync();
+    final routineBadgeSync = RoutineBadgeSyncService.instance.sync();
+    historySyncTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      unawaited(HistorySyncService.instance.sync());
+      unawaited(RoutineBadgeSyncService.instance.sync());
+      unawaited(SettingsSyncService.instance.syncSettings());
+    });
+
+    // Give Firestore time to restore settings before reading SQLite.
+    final synced = await SettingsSyncService.instance.syncSettings().timeout(
+      const Duration(seconds: 5),
+      onTimeout: () => false,
+    );
+
+    if (!mounted || request != settingsRequest) return;
+
+    if (!synced) {
+      debugPrint('Using settings from this device.');
+    }
+
+    String savedMode = 'system';
+
+    try {
+      final settings = await DatabaseService.instance.getUserSettings();
+      savedMode = settings['theme_mode'] as String;
+    } catch (error) {
+      debugPrint('Unable to load the saved theme: $error');
+    }
+
+    // Ignore this result if the account changed while loading settings.
+    if (!mounted || request != settingsRequest) return;
+
+    await Future.wait([historySync, routineBadgeSync])
+        .timeout(const Duration(seconds: 5), onTimeout: () => <void>[]);
+    if (!mounted || request != settingsRequest) return;
+
+    AppTheme.applyMode(savedMode);
+
+    setState(() {
+      loadingSettings = false;
+    });
+  }
+
+  @override
+  void dispose() {
+    historySyncTimer?.cancel();
+    authSubscription.cancel();
+    super.dispose();
+  }
+
+  Widget buildHome() {
+    if (authError) {
+      return const Scaffold(
+        body: Center(child: Text('Unable to check login status.')),
+      );
+    }
+
+    if (checkingAuth || loadingSettings) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
+    final user = currentUser;
+
+    if (user == null) {
+      return const LoginScreen();
+    }
+
+    if (!user.emailVerified) {
+      return const EmailVerificationScreen();
+    }
+
+    return MainScreen(key: ValueKey(user.uid));
+  }
+
+  @override
   Widget build(BuildContext context) {
-
-    return MaterialApp(
-
-      title: 'Take a Break',
-
-      debugShowCheckedModeBanner: false,
-
-      // Light and dark themes
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.system,
-
-      // Check user authentication and email verification
-      home: StreamBuilder<User?>(
-
-        stream: FirebaseAuth.instance.userChanges(),
-
-        builder: (context, snapshot) {
-
-          // Wait for authentication state
-          if (snapshot.connectionState ==
-              ConnectionState.waiting) {
-
-            return const Scaffold(
-              body: Center(
-                child: CircularProgressIndicator(),
-              ),
-            );
-
-          } else if (snapshot.hasError) {
-
-            return const Scaffold(
-              body: Center(
-                child: Text(
-                  'Unable to check login status.',
-                ),
-              ),
-            );
-
-          } else if (snapshot.hasData) {
-
-            // Get current logged-in user
-            User user = snapshot.data!;
-
-            // Check email verification status
-            if (user.emailVerified == true) {
-
-              // Open main screen for verified users
-              return const MainScreen();
-
-            } else {
-
-              // Open email verification screen
-              return const EmailVerificationScreen();
-
-            }
-
-          } else {
-
-            // User is not logged in
-            return const LoginScreen();
-
-          }
-        },
-      ),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: AppTheme.mode,
+      builder: (context, mode, child) {
+        return MaterialApp(
+          title: 'Take a Break',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: mode,
+          home: buildHome(),
+        );
+      },
     );
   }
 }
